@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyVault — ระบบจัดเก็บชิ้นงาน</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Google Fonts: Sarabun (Thai) + DM Serif Display (display) -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar" id="sidebar">
+  <!-- Brand -->
+  <div class="sidebar-brand">
+    <div class="brand-icon"><i data-lucide="layers"></i></div>
+    <span class="brand-name">StudyVault</span>
+    <button class="sidebar-close" id="sidebarClose"><i data-lucide="x"></i></button>
+  </div>
+
+  <!-- Navigation links -->
+  <nav class="sidebar-nav">
+    <a class="nav-item active" data-view="dashboard" href="#">
+      <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+    </a>
+    <a class="nav-item" data-view="search" href="#">
+      <i data-lucide="search"></i><span>ค้นหางาน</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-section-label">วิชาทั้งหมด</div>
+
+  <!-- Subject list (dynamic) -->
+  <ul class="subject-list" id="subjectList"></ul>
+
+  <!-- Add Subject button -->
+  <button class="btn-add-subject" id="btnAddSubject">
+    <i data-lucide="plus"></i> เพิ่มวิชา
+  </button>
+</aside>
+
+<!-- Mobile overlay -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<div class="main-wrap">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <button class="hamburger" id="hamburger"><i data-lucide="menu"></i></button>
+    <h1 class="page-title" id="pageTitle">Dashboard</h1>
+    <div class="topbar-actions" id="topbarActions"></div>
+  </header>
+
+  <!-- ===== DASHBOARD VIEW ===== -->
+  <section class="view" id="viewDashboard">
+    <!-- Stats row -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon blue"><i data-lucide="book-open"></i></div>
+        <div class="stat-body">
+          <div class="stat-number" id="statSubjects">0</div>
+          <div class="stat-label">วิชาทั้งหมด</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon amber"><i data-lucide="clock"></i></div>
+        <div class="stat-body">
+          <div class="stat-number" id="statPending">0</div>
+          <div class="stat-label">งานที่ยังไม่ส่ง</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon red"><i data-lucide="alert-circle"></i></div>
+        <div class="stat-body">
+          <div class="stat-number" id="statDueSoon">0</div>
+          <div class="stat-label">งานใกล้ครบกำหนด</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon green"><i data-lucide="check-circle"></i></div>
+        <div class="stat-body">
+          <div class="stat-number" id="statDone">0</div>
+          <div class="stat-label">ส่งแล้ว</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Due soon alert -->
+    <div class="alert-block" id="alertBlock" style="display:none"></div>
+
+    <!-- Recent assignments table -->
+    <div class="section-card">
+      <div class="section-card-header">
+        <h2>งานล่าสุดทั้งหมด</h2>
+        <select class="sort-select" id="dashboardSort">
+          <option value="dueDate">เรียงตามวันส่ง</option>
+          <option value="subject">เรียงตามวิชา</option>
+          <option value="status">เรียงตามสถานะ</option>
+        </select>
+      </div>
+      <div class="assignment-table-wrap">
+        <table class="assignment-table" id="dashboardTable">
+          <thead>
+            <tr>
+              <th>ชื่องาน</th>
+              <th>วิชา</th>
+              <th>วันที่ส่ง</th>
+              <th>สถานะ</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="dashboardTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SUBJECT VIEW ===== -->
+  <section class="view hidden" id="viewSubject">
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="assignments">ชิ้นงาน</button>
+      <button class="tab" data-tab="notes">บันทึก</button>
+    </div>
+
+    <!-- Assignments tab -->
+    <div class="tab-pane" id="tabAssignments">
+      <div class="pane-header">
+        <input class="search-inline" id="subjectSearch" type="text" placeholder="ค้นหาชิ้นงาน..." />
+        <button class="btn-primary" id="btnAddAssignment"><i data-lucide="plus"></i> เพิ่มงาน</button>
+      </div>
+      <div class="assignment-cards" id="assignmentCards"></div>
+    </div>
+
+    <!-- Notes tab -->
+    <div class="tab-pane hidden" id="tabNotes">
+      <div class="pane-header">
+        <button class="btn-primary" id="btnAddNote"><i data-lucide="plus"></i> เพิ่มบันทึก</button>
+      </div>
+      <div class="notes-grid" id="notesGrid"></div>
+    </div>
+  </section>
+
+  <!-- ===== SEARCH VIEW ===== -->
+  <section class="view hidden" id="viewSearch">
+    <div class="search-hero">
+      <i data-lucide="search" class="search-hero-icon"></i>
+      <input class="search-hero-input" id="globalSearch" type="text" placeholder="ค้นหาชิ้นงาน รายละเอียด หรือวิชา..." />
+    </div>
+    <div class="assignment-cards" id="searchResults"></div>
+  </section>
+
+</div><!-- end main-wrap -->
+
+<!-- ============================================================
+     MODALS
+============================================================ -->
+
+<!-- Modal: Add/Edit Subject -->
+<div class="modal-backdrop hidden" id="modalSubject">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalSubjectTitle">เพิ่มวิชาใหม่</h3>
+      <button class="modal-close" data-close="modalSubject"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <label>ชื่อวิชา <span class="req">*</span></label>
+      <input type="text" id="inputSubjectName" placeholder="เช่น คณิตศาสตร์ 101" />
+      <label>รหัสวิชา (ไม่บังคับ)</label>
+      <input type="text" id="inputSubjectCode" placeholder="เช่น MATH101" />
+      <label>สี</label>
+      <div class="color-picker" id="colorPicker"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="modalSubject">ยกเลิก</button>
+      <button class="btn-primary" id="btnSaveSubject">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit Assignment -->
+<div class="modal-backdrop hidden" id="modalAssignment">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h3 id="modalAssignmentTitle">เพิ่มชิ้นงานใหม่</h3>
+      <button class="modal-close" data-close="modalAssignment"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <label>ชื่องาน <span class="req">*</span></label>
+      <input type="text" id="inputAssignmentName" placeholder="เช่น รายงานบทที่ 3" />
+      <label>รายละเอียด</label>
+      <textarea id="inputAssignmentDesc" rows="3" placeholder="รายละเอียดเพิ่มเติม..."></textarea>
+      <div class="form-row">
+        <div class="form-col">
+          <label>วันที่ส่ง <span class="req">*</span></label>
+          <input type="date" id="inputAssignmentDate" />
+        </div>
+        <div class="form-col">
+          <label>สถานะ</label>
+          <select id="inputAssignmentStatus">
+            <option value="pending">ยังไม่ส่ง</option>
+            <option value="submitted">ส่งแล้ว</option>
+          </select>
+        </div>
+      </div>
+      <label>แนบไฟล์ (PDF, รูปภาพ, DOCX)</label>
+      <div class="file-drop" id="fileDrop">
+        <i data-lucide="upload-cloud"></i>
+        <span>ลากไฟล์มาวางหรือ <label class="file-link" for="inputFile">เลือกไฟล์</label></span>
+        <input type="file" id="inputFile" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif" multiple hidden />
+      </div>
+      <div class="file-list" id="fileList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="modalAssignment">ยกเลิก</button>
+      <button class="btn-primary" id="btnSaveAssignment">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add/Edit Note -->
+<div class="modal-backdrop hidden" id="modalNote">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalNoteTitle">เพิ่มบันทึก</h3>
+      <button class="modal-close" data-close="modalNote"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <label>หัวข้อ <span class="req">*</span></label>
+      <input type="text" id="inputNoteTitle" placeholder="หัวข้อบันทึก" />
+      <label>เนื้อหา</label>
+      <textarea id="inputNoteContent" rows="5" placeholder="เนื้อหาบันทึก..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="modalNote">ยกเลิก</button>
+      <button class="btn-primary" id="btnSaveNote">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Confirm Delete -->
+<div class="modal-backdrop hidden" id="modalConfirm">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>ยืนยันการลบ</h3>
+      <button class="modal-close" data-close="modalConfirm"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <p id="confirmMsg">คุณแน่ใจหรือไม่ที่จะลบรายการนี้?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-close="modalConfirm">ยกเลิก</button>
+      <button class="btn-danger" id="btnConfirmDelete">ลบ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
